@@ -1,5 +1,14 @@
-
 .env
-__pycache__/
-venv/
 .venv/
+venv/
+__pycache__/
+*.pyc
+
+chroma_db/
+uploads/
+*.pdf
+
+frontend/node_modules/
+frontend/dist/
+
+.DS_Store

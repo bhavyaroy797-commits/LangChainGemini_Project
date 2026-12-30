@@ -1,77 +1,32 @@
-
+from pathlib import Path
 from dotenv import load_dotenv
 
-from langchain_docling import DoclingLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_chroma import Chroma
-from langchain_core.documents import Document
 
-# Step 1: Load API key
-load_dotenv()
+# Load environment variables
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
-# Step 2: Load PDF
-loader = DoclingLoader(file_path="documents/sample.pdf")
-documents = loader.load()
-
-print("PDF loaded successfully!")
-
-# Step 3: Split PDF into chunks
-text_splitter = RecursiveCharacterTextSplitter(
-    chunk_size=300,
-    chunk_overlap=50
-)
-
-chunks = text_splitter.split_documents(documents)
-
-print("Total chunks:", len(chunks))
-
-# Step 4: Initialize Gemini Embeddings
+# Initialize embeddings
 embeddings = GoogleGenerativeAIEmbeddings(
     model="models/gemini-embedding-001"
 )
 
-# Step 5: Prepare clean documents for ChromaDB
-# Keep metadata simple and compatible with ChromaDB
-clean_chunks = [
-    Document(
-        page_content=chunk.page_content,
-        metadata={
-            "source": "documents/sample.pdf",
-            "chunk_number": i + 1
-        }
-    )
-    for i, chunk in enumerate(chunks)
-]
-
-# Step 6: Initialize ChromaDB
+# Connect to existing Chroma database
 vector_store = Chroma(
-    collection_name="pdf_collection",
-    embedding_function=embeddings,
-    persist_directory="./chroma_db"
+    persist_directory="./chroma_db",
+    embedding_function=embeddings
 )
 
-# Step 7: Store document chunks and embeddings
-ids = [f"sample-pdf-{i}" for i in range(len(clean_chunks))]
+# Ask a question
+question = "What is Machine Learning?"
 
-vector_store.add_documents(
-    documents=clean_chunks,
-    ids=ids
-)
+# Retrieve relevant PDF chunks
+results = vector_store.similarity_search(question, k=3)
 
-print("\n===== CHROMADB STORAGE COMPLETED =====")
-print("Total chunks stored:", len(clean_chunks))
+print("Question:", question)
+print("\nRetrieved information:\n")
 
-# Step 8: Test similarity search
-query = "What is Deep Learning?"
-
-results = vector_store.similarity_search(query, k=3)
-
-print("\n===== SEARCH RESULTS =====")
-
-for i, result in enumerate(results):
-    print(f"\nResult {i + 1}:")
+for result in results:
     print(result.page_content)
-    print("Metadata:", result.metadata)
-
-print("\nChromaDB test completed successfully!")
+    print("--------------------")
