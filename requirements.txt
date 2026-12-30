@@ -1,0 +1,14 @@
+
+fastapi
+uvicorn
+python-multipart
+python-dotenv
+langchain
+langchain-community
+langchain-google-genai
+langchain-chroma
+langchain-neo4j
+langchain-text-splitters
+pypdf
+chromadb
+neo4j
