@@ -1,2 +1,2 @@
-# LangChainGemini_Project
-this project is based on my learning on LangChainxAPIxRAG
+# mini_ChatBot
+a mini chatbot with simple UI, implemented Langchain, Chunkings, Embeddings, VectorDB, and RAG
