@@ -12,3 +12,4 @@ langchain-text-splitters
 pypdf
 chromadb
 neo4j
+langsmith

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 const API_URL = "https://mini-chatbot-backend-z452.onrender.com";
@@ -49,6 +48,7 @@ function App() {
         {
           sender: "bot",
           text: data.answer || "No answer received.",
+          details: data,
         },
       ]);
     } catch (error) {
@@ -64,15 +64,17 @@ function App() {
     }
   };
 
-  // Upload PDF to backend
+  // Upload PDF
   const uploadPDF = async () => {
     if (!file) {
       setStatus("Please select a PDF first.");
       return;
     }
 
-    if (file.type !== "application/pdf" &&
-        !file.name.toLowerCase().endsWith(".pdf")) {
+    if (
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ) {
       setStatus("Please select a valid PDF file.");
       return;
     }
@@ -97,7 +99,7 @@ function App() {
 
       setStatus(
         `Successfully uploaded ${data.filename || file.name}! ` +
-        `${data.chunks ?? ""} chunks stored in ChromaDB.`
+        `${data.chunks ?? 0} chunks stored in ChromaDB.`
       );
 
       setFile(null);
@@ -118,6 +120,7 @@ function App() {
           </p>
         </header>
 
+        {/* PDF Upload */}
         <section style={styles.uploadBox}>
           <h2>Upload PDF</h2>
 
@@ -141,6 +144,7 @@ function App() {
           {status && <p style={styles.status}>{status}</p>}
         </section>
 
+        {/* Chat */}
         <section style={styles.chatBox}>
           <h2>Chat with your PDF</h2>
 
@@ -165,9 +169,61 @@ function App() {
                 <strong>
                   {item.sender === "user" ? "You" : "AI"}:
                 </strong>
+
                 <div style={{ whiteSpace: "pre-wrap" }}>
                   {item.text}
                 </div>
+
+                {/* Retrieval information */}
+                {item.sender === "bot" && item.details && (
+                  <details style={styles.details}>
+                    <summary style={styles.summary}>
+                      View answer retrieval details
+                    </summary>
+
+                    <div style={styles.detailContent}>
+                      <h4>1. Query Information</h4>
+                      <p><strong>User query:</strong> {item.details.user_query || "Not available"}</p>
+                      <p><strong>ChromaDB query:</strong> {item.details.chroma_query || "Not available"}</p>
+
+                      <h4>2. ChromaDB Retrieval</h4>
+                      <p><strong>Chunks retrieved:</strong> {item.details.chunks_retrieved ?? 0}</p>
+                      <p><strong>Total lines read:</strong> {item.details.total_lines_read ?? 0}</p>
+
+                      {Array.isArray(item.details.retrieval_details) &&
+                        item.details.retrieval_details.map((chunk, chunkIndex) => (
+                          <div key={chunkIndex} style={styles.chunkBox}>
+                            <h4>Retrieved Chunk {chunkIndex + 1}</h4>
+                            <p><strong>Chunk ID:</strong> {chunk.chunk_id || "Not available"}</p>
+                            <p><strong>Source:</strong> {chunk.source || "Not available"}</p>
+                            <p><strong>Page:</strong> {chunk.page ?? "Not available"}</p>
+                            <p><strong>Lines read:</strong> {chunk.lines_read ?? 0}</p>
+                            <p><strong>Chroma distance:</strong> {chunk.chroma_distance ?? "Not available"}</p>
+
+                            <p><strong>Retrieved text:</strong></p>
+                            <pre style={styles.chunkText}>
+                              {chunk.retrieved_text || "No text available"}
+                            </pre>
+                          </div>
+                        ))}
+
+                      <h4>3. Neo4j Knowledge Graph</h4>
+                      <p><strong>Neo4j query:</strong></p>
+                      <pre style={styles.queryText}>
+                        {item.details.neo4j_query || "Not available"}
+                      </pre>
+
+                      <p>
+                        <strong>Graph records retrieved:</strong>{" "}
+                        {item.details.neo4j_records_count ?? 0}
+                      </p>
+
+                      <pre style={styles.queryText}>
+                        {JSON.stringify(item.details.neo4j_results || [], null, 2)}
+                      </pre>
+                    </div>
+                  </details>
+                )}
               </div>
             ))}
 
@@ -234,7 +290,8 @@ const styles = {
     boxShadow: "0 2px 8px #00000010",
   },
   messages: {
-    height: "350px",
+    minHeight: "350px",
+    maxHeight: "550px",
     overflowY: "auto",
     display: "flex",
     flexDirection: "column",
@@ -250,10 +307,11 @@ const styles = {
     margin: "auto",
   },
   message: {
-    maxWidth: "85%",
+    maxWidth: "95%",
     padding: "12px",
     borderRadius: "10px",
     lineHeight: "1.5",
+    overflowWrap: "anywhere",
   },
   inputArea: {
     display: "flex",
@@ -287,6 +345,42 @@ const styles = {
   status: {
     color: "#334155",
     marginTop: "12px",
+  },
+  details: {
+    marginTop: "15px",
+    borderTop: "1px solid #cbd5e1",
+    paddingTop: "10px",
+  },
+  summary: {
+    cursor: "pointer",
+    color: "#1d4ed8",
+    fontWeight: "bold",
+  },
+  detailContent: {
+    fontSize: "13px",
+    overflowWrap: "anywhere",
+  },
+  chunkBox: {
+    background: "white",
+    border: "1px solid #cbd5e1",
+    borderRadius: "8px",
+    padding: "12px",
+    marginTop: "12px",
+  },
+  chunkText: {
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere",
+    background: "#f8fafc",
+    padding: "10px",
+    borderRadius: "6px",
+  },
+  queryText: {
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere",
+    overflowX: "auto",
+    background: "#e2e8f0",
+    padding: "10px",
+    borderRadius: "6px",
   },
 };
 
